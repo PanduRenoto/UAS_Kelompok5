@@ -613,8 +613,46 @@ async function tambahBooking(rl: readline.Interface): Promise<void> {
 // blok 6: fitur read
 
 // tampilkan semua booking
-function tampilSemuaBooking(): void {
-  tampilkanFiturBelumTersedia("Lihat Semua Booking", 4);
+function tampilSemuaBooking(daftar: Booking[] = daftarBooking, judul: string = "DAFTAR SELURUH DATA BOOKING"): void {
+  // seleksi if: cek apakah data booking masih kosong
+  if (daftar.length === 0) {
+    console.log("\n[!] Belum ada data booking yang tersimpan.");
+    console.log("    Silakan tambahkan data baru melalui menu 1 (Tambah Booking).\n");
+    return;
+  }
+
+  // cetak header tabel
+  console.log("\n==============================================================================================================================================================================");
+  console.log(`                                                                         ${judul}                                                                          `);
+  console.log("==============================================================================================================================================================================");
+  console.log(
+    "ID".padEnd(6) +
+    "Pemesan".padEnd(20) +
+    "Lapangan".padEnd(40) +
+    "Tanggal".padEnd(28) +
+    "Jam Sesi".padEnd(42) +
+    "Total Bayar".padEnd(16) +
+    "Status"
+  );
+  console.log("------------------------------------------------------------------------------------------------------------------------------------------------------------------------------");
+
+  // perulangan for...of: telusuri setiap booking untuk ditampilkan per baris
+  for (const booking of daftar) {
+    // gabungkan seluruh sesi menjadi teks ringkas "HH:mm-HH:mm"
+    const daftarSesiTeks: string = booking.sesi.map((s) => `${s.jamMulai}-${s.jamSelesai}`).join(", ");
+    console.log(
+      String(booking.id).padEnd(6) +
+      booking.namaPemesan.padEnd(20) +
+      booking.lapangan.padEnd(40) +
+      booking.tanggal.padEnd(28) +
+      daftarSesiTeks.padEnd(42) +
+      formatRupiah(booking.totalBayar).padEnd(16) +
+      booking.statusPesanan
+    );
+  }
+
+  console.log("------------------------------------------------------------------------------------------------------------------------------------------------------------------------------");
+  console.log(`Total: ${daftar.length} booking tersimpan.\n`);
 }
 
 // tampilkan detail booking berdasarkan id
