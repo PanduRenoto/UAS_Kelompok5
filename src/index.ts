@@ -655,9 +655,61 @@ function tampilSemuaBooking(daftar: Booking[] = daftarBooking, judul: string = "
   console.log(`Total: ${daftar.length} booking tersimpan.\n`);
 }
 
-// tampilkan detail booking berdasarkan id
-async function tampilDetailBooking(_rl: readline.Interface): Promise<void> {
-  tampilkanFiturBelumTersedia("Lihat Detail Booking", 4);
+// mencari satu data booking berdasarkan id menggunakan operasi array find
+function cariBookingById(id: number): Booking | undefined {
+  return daftarBooking.find((booking) => booking.id === id);
+}
+
+// menanyakan id booking dan menampilkan detail lengkap jika ditemukan
+async function tampilDetailBooking(rl: readline.Interface): Promise<void> {
+  // seleksi if: cek apakah data booking masih kosong
+  if (daftarBooking.length === 0) {
+    console.log("\n[!] Belum ada data booking yang tersimpan.");
+    console.log("    Tidak dapat mencari detail booking saat data masih kosong.\n");
+    return;
+  }
+
+  console.log("\n=== LIHAT DETAIL BOOKING BERDASARKAN ID ===");
+  const inputId: string = (await rl.question("Masukkan ID booking: ")).trim();
+
+  // seleksi if: validasi input tidak boleh kosong
+  if (inputId === "") {
+    console.log("  [!] ID tidak boleh kosong.\n");
+    return;
+  }
+
+  // konversi input menjadi angka
+  const id: number = Number(inputId);
+
+  // seleksi if: validasi harus berupa angka (bukan NaN)
+  if (Number.isNaN(id)) {
+    console.log("  [!] ID harus berupa angka.\n");
+    return;
+  }
+
+  // seleksi if: validasi tidak boleh bernilai negatif
+  if (id < 0) {
+    console.log("  [!] ID tidak boleh bernilai negatif.\n");
+    return;
+  }
+
+  // seleksi if: validasi harus berupa bilangan bulat
+  if (!Number.isInteger(id)) {
+    console.log("  [!] ID harus berupa bilangan bulat.\n");
+    return;
+  }
+
+  // cari booking berdasarkan id menggunakan fungsi pembantu cariBookingById
+  const booking: Booking | undefined = cariBookingById(id);
+
+  // seleksi if: jika data tidak ditemukan pada array
+  if (booking === undefined) {
+    console.log(`  [!] Booking dengan ID ${id} tidak ditemukan.\n`);
+    return;
+  }
+
+  // panggil fungsi tampilan detail lengkap
+  tampilkanDetailBooking(booking);
 }
 
 // blok 7: fitur update
