@@ -711,7 +711,32 @@ async function tampilDetailBooking(rl: readline.Interface): Promise<void> {
   // panggil fungsi tampilan detail lengkap
   tampilkanDetailBooking(booking);
 }
-
+// menampilkan seluruh properti detail satu data booking secara rapi dan terstruktur
+function tampilkanDetailBooking(booking: Booking): void {
+  console.log("\n==================================================");
+  console.log("              DETAIL BOOKING LAPANGAN             ");
+  console.log("==================================================");
+  console.log(`ID Booking       : #${booking.id}`);
+  console.log(`Nama Pemesan     : ${booking.namaPemesan}`);
+  console.log(`Lapangan         : ${booking.lapangan}`);
+  console.log(`Tanggal Booking  : ${booking.tanggal}`);
+  console.log(`Durasi per Sesi  : ${booking.durasiJam} jam`);
+  console.log(`Harga per Jam    : ${formatRupiah(booking.hargaPerJam)}`);
+  console.log(`Jumlah Sesi      : ${booking.jumlahSesi} sesi`);
+  console.log("Daftar Sesi      :");
+  // perulangan forEach: tampilkan setiap sesi booking
+  booking.sesi.forEach((sesi) => {
+    console.log(`  - Sesi ${sesi.nomor}       : ${sesi.jamMulai} - ${sesi.jamSelesai}`);
+  });
+  console.log("--------------------------------------------------");
+  console.log(`Subtotal         : ${formatRupiah(booking.subtotal)}`);
+  console.log(`Diskon           : ${formatRupiah(booking.diskon)} (${booking.persenDiskon}%)`);
+  console.log(`Total Bayar      : ${formatRupiah(booking.totalBayar)}`);
+  console.log(`Metode Bayar     : ${booking.metodePembayaran}`);
+  console.log(`Status Lunas     : ${booking.lunas ? "Lunas" : "Belum Lunas"}`);
+  console.log(`Status Pesanan   : ${booking.statusPesanan}`);
+  console.log("==================================================\n");
+}
 // blok 7: fitur update
 
 // ubah data booking
