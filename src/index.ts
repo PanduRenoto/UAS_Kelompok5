@@ -613,15 +613,130 @@ async function tambahBooking(rl: readline.Interface): Promise<void> {
 // blok 6: fitur read
 
 // tampilkan semua booking
-function tampilSemuaBooking(): void {
-  tampilkanFiturBelumTersedia("Lihat Semua Booking", 4);
+function tampilSemuaBooking(daftar: Booking[] = daftarBooking, judul: string = "DAFTAR SELURUH DATA BOOKING"): void {
+  // seleksi if: cek apakah data booking masih kosong
+  if (daftar.length === 0) {
+    console.log("\n[!] Belum ada data booking yang tersimpan.");
+    console.log("    Silakan tambahkan data baru melalui menu 1 (Tambah Booking).\n");
+    return;
+  }
+
+  // cetak header tabel
+  console.log("\n==============================================================================================================================================================================");
+  console.log(`                                                                         ${judul}                                                                          `);
+  console.log("==============================================================================================================================================================================");
+  console.log(
+    "ID".padEnd(6) +
+    "Pemesan".padEnd(20) +
+    "Lapangan".padEnd(40) +
+    "Tanggal".padEnd(28) +
+    "Jam Sesi".padEnd(42) +
+    "Total Bayar".padEnd(16) +
+    "Status"
+  );
+  console.log("------------------------------------------------------------------------------------------------------------------------------------------------------------------------------");
+
+  // perulangan for...of: telusuri setiap booking untuk ditampilkan per baris
+  for (const booking of daftar) {
+    // gabungkan seluruh sesi menjadi teks ringkas "HH:mm-HH:mm"
+    const daftarSesiTeks: string = booking.sesi.map((s) => `${s.jamMulai}-${s.jamSelesai}`).join(", ");
+    console.log(
+      String(booking.id).padEnd(6) +
+      booking.namaPemesan.padEnd(20) +
+      booking.lapangan.padEnd(40) +
+      booking.tanggal.padEnd(28) +
+      daftarSesiTeks.padEnd(42) +
+      formatRupiah(booking.totalBayar).padEnd(16) +
+      booking.statusPesanan
+    );
+  }
+
+  console.log("------------------------------------------------------------------------------------------------------------------------------------------------------------------------------");
+  console.log(`Total: ${daftar.length} booking tersimpan.\n`);
 }
 
-// tampilkan detail booking berdasarkan id
-async function tampilDetailBooking(_rl: readline.Interface): Promise<void> {
-  tampilkanFiturBelumTersedia("Lihat Detail Booking", 4);
+// mencari satu data booking berdasarkan id menggunakan operasi array find
+function cariBookingById(id: number): Booking | undefined {
+  return daftarBooking.find((booking) => booking.id === id);
 }
 
+// menanyakan id booking dan menampilkan detail lengkap jika ditemukan
+async function tampilDetailBooking(rl: readline.Interface): Promise<void> {
+  // seleksi if: cek apakah data booking masih kosong
+  if (daftarBooking.length === 0) {
+    console.log("\n[!] Belum ada data booking yang tersimpan.");
+    console.log("    Tidak dapat mencari detail booking saat data masih kosong.\n");
+    return;
+  }
+
+  console.log("\n=== LIHAT DETAIL BOOKING BERDASARKAN ID ===");
+  const inputId: string = (await rl.question("Masukkan ID booking: ")).trim();
+
+  // seleksi if: validasi input tidak boleh kosong
+  if (inputId === "") {
+    console.log("  [!] ID tidak boleh kosong.\n");
+    return;
+  }
+
+  // konversi input menjadi angka
+  const id: number = Number(inputId);
+
+  // seleksi if: validasi harus berupa angka (bukan NaN)
+  if (Number.isNaN(id)) {
+    console.log("  [!] ID harus berupa angka.\n");
+    return;
+  }
+
+  // seleksi if: validasi tidak boleh bernilai negatif
+  if (id < 0) {
+    console.log("  [!] ID tidak boleh bernilai negatif.\n");
+    return;
+  }
+
+  // seleksi if: validasi harus berupa bilangan bulat
+  if (!Number.isInteger(id)) {
+    console.log("  [!] ID harus berupa bilangan bulat.\n");
+    return;
+  }
+
+  // cari booking berdasarkan id menggunakan fungsi pembantu cariBookingById
+  const booking: Booking | undefined = cariBookingById(id);
+
+  // seleksi if: jika data tidak ditemukan pada array
+  if (booking === undefined) {
+    console.log(`  [!] Booking dengan ID ${id} tidak ditemukan.\n`);
+    return;
+  }
+
+  // panggil fungsi tampilan detail lengkap
+  tampilkanDetailBooking(booking);
+}
+// menampilkan seluruh properti detail satu data booking secara rapi dan terstruktur
+function tampilkanDetailBooking(booking: Booking): void {
+  console.log("\n==================================================");
+  console.log("              DETAIL BOOKING LAPANGAN             ");
+  console.log("==================================================");
+  console.log(`ID Booking       : #${booking.id}`);
+  console.log(`Nama Pemesan     : ${booking.namaPemesan}`);
+  console.log(`Lapangan         : ${booking.lapangan}`);
+  console.log(`Tanggal Booking  : ${booking.tanggal}`);
+  console.log(`Durasi per Sesi  : ${booking.durasiJam} jam`);
+  console.log(`Harga per Jam    : ${formatRupiah(booking.hargaPerJam)}`);
+  console.log(`Jumlah Sesi      : ${booking.jumlahSesi} sesi`);
+  console.log("Daftar Sesi      :");
+  // perulangan forEach: tampilkan setiap sesi booking
+  booking.sesi.forEach((sesi) => {
+    console.log(`  - Sesi ${sesi.nomor}       : ${sesi.jamMulai} - ${sesi.jamSelesai}`);
+  });
+  console.log("--------------------------------------------------");
+  console.log(`Subtotal         : ${formatRupiah(booking.subtotal)}`);
+  console.log(`Diskon           : ${formatRupiah(booking.diskon)} (${booking.persenDiskon}%)`);
+  console.log(`Total Bayar      : ${formatRupiah(booking.totalBayar)}`);
+  console.log(`Metode Bayar     : ${booking.metodePembayaran}`);
+  console.log(`Status Lunas     : ${booking.lunas ? "Lunas" : "Belum Lunas"}`);
+  console.log(`Status Pesanan   : ${booking.statusPesanan}`);
+  console.log("==================================================\n");
+}
 // blok 7: fitur update
 
 // ubah data booking
