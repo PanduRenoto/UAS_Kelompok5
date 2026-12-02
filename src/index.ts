@@ -381,9 +381,13 @@ function periksaNama(nama: string): string {
 
 // mengecek apakah sesi baru bertabrakan dengan booking lain di lapangan dan tanggal yang sama
 // mengembalikan pesan error atau "" kalau tidak bentrok
-function sesiBentrokDenganBooking(namaLapangan: string, tanggal: string, sesiBaru: SesiBooking): string {
+function sesiBentrokDenganBooking(namaLapangan: string, tanggal: string, sesiBaru: SesiBooking, idDiabaikan?: number): string {
   // perulangan for...of: periksa setiap booking yang sudah tersimpan
   for (const booking of daftarBooking) {
+    // abaikan booking sendiri saat mode pengubahan data (update)
+    if (idDiabaikan !== undefined && booking.id === idDiabaikan) {
+      continue;
+    }
     // hanya booking di lapangan dan tanggal yang sama yang perlu dibandingkan
     if (booking.lapangan === namaLapangan && booking.tanggal === tanggal) {
       // perulangan for...of: bandingkan dengan setiap sesi booking tersebut
