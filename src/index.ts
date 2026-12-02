@@ -972,8 +972,72 @@ async function ubahBooking(rl: readline.Interface): Promise<void> {
 // blok 8: fitur delete
 
 // hapus data booking
-async function hapusBooking(_rl: readline.Interface): Promise<void> {
-  tampilkanFiturBelumTersedia("Hapus Booking", 5);
+// menghapus data booking berdasarkan id dengan konfirmasi Y/N
+async function hapusBooking(rl: readline.Interface): Promise<void> {
+  // seleksi if: cek apakah data booking masih kosong
+  if (daftarBooking.length === 0) {
+    console.log("\n[!] Belum ada data booking yang tersimpan.");
+    console.log("    Tidak ada data yang dapat dihapus.\n");
+    return;
+  }
+
+  console.log("\n=== HAPUS DATA BOOKING ===");
+  const inputId: string = (await rl.question("Masukkan ID booking yang ingin dihapus: ")).trim();
+
+  // validasi input id tidak boleh kosong
+  if (inputId === "") {
+    console.log("  [!] ID tidak boleh kosong.\n");
+    return;
+  }
+
+  // konversi input ke tipe number
+  const id: number = Number(inputId);
+
+  // validasi input harus berupa angka
+  if (Number.isNaN(id)) {
+    console.log("  [!] ID harus berupa angka.\n");
+    return;
+  }
+
+  // validasi input tidak boleh negatif
+  if (id < 0) {
+    console.log("  [!] ID tidak boleh bernilai negatif.\n");
+    return;
+  }
+
+  // validasi input harus berupa bilangan bulat
+  if (!Number.isInteger(id)) {
+    console.log("  [!] ID harus berupa bilangan bulat.\n");
+    return;
+  }
+
+  // cari indeks data pada array menggunakan operasi findIndex
+  const index: number = daftarBooking.findIndex((b) => b.id === id);
+
+  // seleksi if: jika data dengan id tersebut tidak ditemukan
+  if (index === -1) {
+    console.log(`  [!] Booking dengan ID ${id} tidak ditemukan.\n`);
+    return;
+  }
+
+  const bookingDihapus: Booking = daftarBooking[index];
+
+  // tampilkan ringkasan data yang akan dihapus
+  console.log("\nData booking yang akan dihapus:");
+  tampilkanDetailBooking(bookingDihapus);
+
+  // minta konfirmasi pengguna (Y/N) menggunakan fungsi tanyaYaTidak
+  const yakinHapus: boolean = await tanyaYaTidak(rl, `Apakah Anda yakin ingin menghapus booking #${bookingDihapus.id} atas nama "${bookingDihapus.namaPemesan}"? (Y/N): `);
+
+  // seleksi if: proses penghapusan jika pengguna memilih Y
+  if (yakinHapus) {
+    // operasi array splice untuk menghapus 1 elemen pada indeks yang ditemukan
+    daftarBooking.splice(index, 1);
+    console.log(`\n[✓] Booking #${bookingDihapus.id} atas nama "${bookingDihapus.namaPemesan}" berhasil dihapus.`);
+    console.log(`Total data booking sekarang: ${daftarBooking.length} booking tersimpan.\n`);
+  } else {
+    console.log("\n[i] Penghapusan booking dibatalkan. Data tetap tersimpan.\n");
+  }
 }
 
 // blok 9: fitur search
