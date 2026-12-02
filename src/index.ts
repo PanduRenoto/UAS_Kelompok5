@@ -741,11 +741,232 @@ function tampilkanDetailBooking(booking: Booking): void {
   console.log(`Status Pesanan   : ${booking.statusPesanan}`);
   console.log("==================================================\n");
 }
+
 // blok 7: fitur update
 
-// ubah data booking
-async function ubahBooking(_rl: readline.Interface): Promise<void> {
-  tampilkanFiturBelumTersedia("Ubah Booking", 5);
+// mengubah data booking yang sudah ada berdasarkan id
+async function ubahBooking(rl: readline.Interface): Promise<void> {
+  // seleksi if: cek apakah data booking masih kosong
+  if (daftarBooking.length === 0) {
+    console.log("\n[!] Belum ada data booking yang tersimpan.");
+    console.log("    Tidak ada data yang dapat diubah.\n");
+    return;
+  }
+
+  console.log("\n=== UBAH DATA BOOKING ===");
+  const inputId: string = (await rl.question("Masukkan ID booking yang ingin diubah: ")).trim();
+
+  // validasi input id tidak boleh kosong
+  if (inputId === "") {
+    console.log("  [!] ID tidak boleh kosong.\n");
+    return;
+  }
+
+  // konversi input ke tipe number
+  const id: number = Number(inputId);
+
+  // validasi input harus berupa angka
+  if (Number.isNaN(id)) {
+    console.log("  [!] ID harus berupa angka.\n");
+    return;
+  }
+
+  // validasi input tidak boleh negatif
+  if (id < 0) {
+    console.log("  [!] ID tidak boleh bernilai negatif.\n");
+    return;
+  }
+
+  // validasi input harus berupa bilangan bulat
+  if (!Number.isInteger(id)) {
+    console.log("  [!] ID harus berupa bilangan bulat.\n");
+    return;
+  }
+
+  // cari indeks data pada array menggunakan operasi findIndex
+  const index: number = daftarBooking.findIndex((b) => b.id === id);
+
+  // seleksi if: jika data dengan id tersebut tidak ditemukan
+  if (index === -1) {
+    console.log(`  [!] Booking dengan ID ${id} tidak ditemukan.\n`);
+    return;
+  }
+
+  const bookingLama: Booking = daftarBooking[index];
+
+  // tampilkan ringkasan data lama sebelum pengubahan
+  console.log("\nData booking saat ini:");
+  tampilkanDetailBooking(bookingLama);
+  console.log("Petunjuk: Tekan [Enter] kosong untuk mempertahankan nilai lama pada setiap kolom.\n");
+
+  // cari data master lapangan yang sesuai dengan booking lama
+  const lapangan: Lapangan | undefined = daftarLapangan.find((l) => l.nama === bookingLama.lapangan);
+  if (lapangan === undefined) {
+    console.log("Terjadi kesalahan: data master lapangan tidak ditemukan.\n");
+    return;
+  }
+
+  // 1. Ubah nama pemesan
+  let namaPemesan: string = bookingLama.namaPemesan;
+  let inputNama: string = (await rl.question(`Nama pemesan [lama: ${bookingLama.namaPemesan}]: `)).trim();
+  while (inputNama !== "") {
+    const pesanErrorNama: string = periksaNama(inputNama);
+    if (pesanErrorNama === "") {
+      namaPemesan = inputNama;
+      break;
+    }
+    console.log("  [!] " + pesanErrorNama);
+    inputNama = (await rl.question(`Nama pemesan [lama: ${bookingLama.namaPemesan}]: `)).trim();
+  }
+
+  // 2. Ubah tanggal booking
+  let tanggal: string = bookingLama.tanggal;
+  console.log("\nPilihan Tanggal (7 hari ke depan):");
+  const tanggalList: string[] = buatDaftarTanggal();
+  for (let i = 0; i < tanggalList.length; i++) {
+    console.log(`  ${i + 1}. ${tanggalList[i]}`);
+  }
+  let inputTanggal: string = (await rl.question(`Pilih tanggal (1-${tanggalList.length}) [Enter untuk tetap: ${bookingLama.tanggal}]: `)).trim();
+  while (inputTanggal !== "") {
+    const noTgl: number = Number(inputTanggal);
+    if (Number.isInteger(noTgl) && noTgl >= 1 && noTgl <= tanggalList.length) {
+      tanggal = tanggalList[noTgl - 1];
+      break;
+    }
+    console.log(`  [!] Masukkan angka 1 sampai ${tanggalList.length} atau tekan Enter.`);
+    inputTanggal = (await rl.question(`Pilih tanggal (1-${tanggalList.length}) [Enter untuk tetap: ${bookingLama.tanggal}]: `)).trim();
+  }
+
+  // 3. Ubah jadwal sesi booking (durasi, jumlah sesi, jam mulai)
+  let durasiJam: number = bookingLama.durasiJam;
+  let jamMulaiList: string[] = bookingLama.sesi.map((s) => s.jamMulai);
+
+  const inginUbahJadwal: boolean = await tanyaYaTidak(rl, "\nApakah ingin mengubah jadwal sesi booking? (Y/N): ");
+  if (inginUbahJadwal) {
+    // pilih durasi baru
+    console.log("\nPilihan Durasi per Sesi:");
+    daftarDurasiPilihan.forEach((d) => console.log(`  ${d}. ${d} Jam`));
+    durasiJam = await tanyaPilihanAngka(rl, "Pilih durasi (jam): ", 1, 3);
+
+    // pilih jumlah sesi baru
+    const jumlahSesi: number = await tanyaPilihanAngka(rl, `Jumlah sesi (1-${maxSesi}): `, 1, maxSesi);
+
+    // input jam mulai baru untuk setiap sesi
+    console.log(`\nMasukkan jam mulai tiap sesi (format HH:mm, operasional ${lapangan.jamOperasional}).`);
+    const sesiListBaru: SesiBooking[] = [];
+    jamMulaiList = [];
+
+    // perulangan while: kumpulkan sesi baru sampai jumlah sesi terpenuhi
+    while (sesiListBaru.length < jumlahSesi) {
+      const nomorSesi: number = sesiListBaru.length + 1;
+      const jamTeks: string = (await rl.question(`Jam mulai sesi ${nomorSesi}: `)).trim();
+      const hasil: HasilValidasiSesi = validasiSesiBaru(jamTeks, durasiJam, lapangan, sesiListBaru);
+
+      if (!hasil.valid || hasil.sesi === undefined) {
+        console.log("  [!] " + hasil.pesan);
+      } else {
+        // periksa bentrok dengan booking lain, abaikan booking ini sendiri (bookingLama.id)
+        const pesanBentrok: string = sesiBentrokDenganBooking(lapangan.nama, tanggal, hasil.sesi, bookingLama.id);
+        if (pesanBentrok !== "") {
+          console.log("  [!] " + pesanBentrok);
+        } else {
+          sesiListBaru.push(hasil.sesi);
+          jamMulaiList.push(hasil.sesi.jamMulai);
+          console.log(`  Sesi ${nomorSesi}: ${hasil.sesi.jamMulai} - ${hasil.sesi.jamSelesai}`);
+        }
+      }
+    }
+  } else {
+    // jika tanggal berubah tetapi jadwal tidak diubah, validasi ulang apakah jadwal lama bentrok pada tanggal baru
+    if (tanggal !== bookingLama.tanggal) {
+      let adaBentrok: boolean = false;
+      for (const sesiLama of bookingLama.sesi) {
+        const pesan: string = sesiBentrokDenganBooking(lapangan.nama, tanggal, sesiLama, bookingLama.id);
+        if (pesan !== "") {
+          console.log(`  [!] Jadwal lama sesi #${sesiLama.nomor} bentrok pada tanggal baru: ${pesan}`);
+          adaBentrok = true;
+          break;
+        }
+      }
+      if (adaBentrok) {
+        console.log("  [!] Karena jadwal lama bentrok di tanggal baru, Anda harus memasukkan jadwal sesi baru.");
+        const sesiListBaru: SesiBooking[] = [];
+        jamMulaiList = [];
+        while (sesiListBaru.length < bookingLama.jumlahSesi) {
+          const nomorSesi: number = sesiListBaru.length + 1;
+          const jamTeks: string = (await rl.question(`Jam mulai sesi ${nomorSesi}: `)).trim();
+          const hasil: HasilValidasiSesi = validasiSesiBaru(jamTeks, durasiJam, lapangan, sesiListBaru);
+          if (!hasil.valid || hasil.sesi === undefined) {
+            console.log("  [!] " + hasil.pesan);
+          } else {
+            const pesanBentrok: string = sesiBentrokDenganBooking(lapangan.nama, tanggal, hasil.sesi, bookingLama.id);
+            if (pesanBentrok !== "") {
+              console.log("  [!] " + pesanBentrok);
+            } else {
+              sesiListBaru.push(hasil.sesi);
+              jamMulaiList.push(hasil.sesi.jamMulai);
+              console.log(`  Sesi ${nomorSesi}: ${hasil.sesi.jamMulai} - ${hasil.sesi.jamSelesai}`);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // 4. Ubah metode pembayaran
+  let metodePembayaran: string = bookingLama.metodePembayaran;
+  console.log("\nMetode Pembayaran:");
+  daftarMetodePembayaran.forEach((m, idx) => console.log(`  ${idx + 1}. ${m}`));
+  let inputMetode: string = (await rl.question(`Pilih metode (1-${daftarMetodePembayaran.length}) [Enter untuk tetap: ${bookingLama.metodePembayaran}]: `)).trim();
+  while (inputMetode !== "") {
+    const noMetode: number = Number(inputMetode);
+    if (Number.isInteger(noMetode) && noMetode >= 1 && noMetode <= daftarMetodePembayaran.length) {
+      metodePembayaran = daftarMetodePembayaran[noMetode - 1];
+      break;
+    }
+    console.log(`  [!] Masukkan angka 1 sampai ${daftarMetodePembayaran.length} atau tekan Enter.`);
+    inputMetode = (await rl.question(`Pilih metode (1-${daftarMetodePembayaran.length}) [Enter untuk tetap: ${bookingLama.metodePembayaran}]: `)).trim();
+  }
+
+  // 5. Ubah status pelunasan
+  let lunas: boolean = bookingLama.lunas;
+  const statusLamaTeks: string = bookingLama.lunas ? "Y (Lunas)" : "N (Belum Lunas)";
+  let inputLunas: string = (await rl.question(`Status pembayaran lunas? (Y/N) [Enter untuk tetap: ${statusLamaTeks}]: `)).trim().toLowerCase();
+  while (inputLunas !== "") {
+    if (inputLunas === "y" || inputLunas === "n") {
+      lunas = (inputLunas === "y");
+      break;
+    }
+    console.log("  [!] Jawab dengan Y atau N, atau tekan Enter.");
+    inputLunas = (await rl.question(`Status pembayaran lunas? (Y/N) [Enter untuk tetap: ${statusLamaTeks}]: `)).trim().toLowerCase();
+  }
+
+  // status pesanan otomatis mengikuti status pelunasan
+  const statusPesanan: string = lunas ? "Booking dikonfirmasi" : "Menunggu pembayaran";
+
+  // 6. Buat objek booking baru dengan id tetap sama dan hitung ulang harga & diskon
+  try {
+    const bookingBaru: Booking = buatBooking(
+      bookingLama.id,
+      namaPemesan,
+      lapangan,
+      tanggal,
+      durasiJam,
+      jamMulaiList,
+      metodePembayaran,
+      lunas,
+      statusPesanan
+    );
+
+    // ganti data lama di dalam array
+    daftarBooking[index] = bookingBaru;
+
+    console.log("\n[✓] Data booking berhasil diperbarui!");
+    tampilkanDetailBooking(bookingBaru);
+  } catch (error: unknown) {
+    const pesan: string = error instanceof Error ? error.message : String(error);
+    console.log("\nGagal memperbarui booking: " + pesan + "\n");
+  }
 }
 
 // blok 8: fitur delete
