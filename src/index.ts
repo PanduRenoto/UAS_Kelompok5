@@ -1079,8 +1079,97 @@ function filterBookingTambahan(
 }
 
 // cari data booking
-async function cariBooking(_rl: readline.Interface): Promise<void> {
-  tampilkanFiturBelumTersedia("Cari Booking", 6);
+// menjalankan fitur pencarian interaktif yang menggabungkan kata kunci dan filter tambahan
+async function cariBooking(rl: readline.Interface): Promise<void> {
+  // seleksi if: cek apakah data booking masih kosong
+  if (daftarBooking.length === 0) {
+    console.log("\n[!] Belum ada data booking yang tersimpan.");
+    console.log("    Tidak ada data yang dapat dicari.\n");
+    return;
+  }
+
+  console.log("\n=== CARI DATA BOOKING ===");
+
+  // 1. Input kata kunci (tidak boleh kosong)
+  let keyword: string = (await rl.question("Masukkan kata kunci pencarian (nama pemesan / lapangan / tanggal): ")).trim();
+  while (keyword === "") {
+    console.log("  [!] Kata kunci tidak boleh kosong.");
+    keyword = (await rl.question("Masukkan kata kunci pencarian (nama pemesan / lapangan / tanggal): ")).trim();
+  }
+
+  // 2. Menu pilihan filter tambahan
+  console.log("\nPilihan Filter Tambahan:");
+  console.log("  1. Filter Status Pembayaran (Lunas / Belum Lunas)");
+  console.log("  2. Filter Rentang Total Bayar (Minimal - Maksimal)");
+  console.log("  3. Tanpa Filter Tambahan (Hanya Kata Kunci)");
+  const opsiFilter: number = await tanyaPilihanAngka(rl, "Pilih filter tambahan (1-3): ", 1, 3);
+
+  let filterLunas: boolean = false;
+  let batasMin: number = 0;
+  let batasMaks: number = 0;
+
+  // seleksi switch untuk memproses konfigurasi filter tambahan
+  switch (opsiFilter) {
+    case 1: {
+      console.log("\nPilih Status Pembayaran:");
+      console.log("  1. Lunas");
+      console.log("  2. Belum Lunas");
+      const noStatus: number = await tanyaPilihanAngka(rl, "Pilih status (1-2): ", 1, 2);
+      filterLunas = (noStatus === 1);
+      break;
+    }
+    case 2: {
+      console.log("\nMasukkan Rentang Total Bayar:");
+      // validasi batas minimal (angka, tidak negatif)
+      let minValid: boolean = false;
+      while (!minValid) {
+        const inputMin: string = (await rl.question("  Batas minimal (Rp): ")).trim();
+        const angkaMin: number = Number(inputMin);
+        if (inputMin === "" || Number.isNaN(angkaMin) || angkaMin < 0) {
+          console.log("  [!] Batas minimal harus berupa angka dan tidak boleh bernilai negatif.");
+        } else {
+          batasMin = angkaMin;
+          minValid = true;
+        }
+      }
+
+      // validasi batas maksimal (angka, tidak negatif, dan minimal <= maksimal)
+      let maksValid: boolean = false;
+      while (!maksValid) {
+        const inputMaks: string = (await rl.question("  Batas maksimal (Rp): ")).trim();
+        const angkaMaks: number = Number(inputMaks);
+        if (inputMaks === "" || Number.isNaN(angkaMaks) || angkaMaks < 0) {
+          console.log("  [!] Batas maksimal harus berupa angka dan tidak boleh bernilai negatif.");
+        } else if (angkaMaks < batasMin) {
+          console.log(`  [!] Batas maksimal tidak boleh lebih kecil dari batas minimal (${formatRupiah(batasMin)}).`);
+        } else {
+          batasMaks = angkaMaks;
+          maksValid = true;
+        }
+      }
+      break;
+    }
+    case 3:
+    default:
+      // tanpa filter tambahan
+      break;
+  }
+
+  // 3. Proses pencarian gabungan kata kunci dan filter menggunakan operasi array.filter
+  const hasilKeyword: Booking[] = cariBookingByKeyword(daftarBooking, keyword);
+  const hasilAkhir: Booking[] = filterBookingTambahan(hasilKeyword, opsiFilter, filterLunas, batasMin, batasMaks);
+
+  // 4. Tampilkan hasil pencarian
+  if (hasilAkhir.length === 0) {
+    console.log("\n==============================================================================================================================================================================");
+    console.log("                                                                         HASIL PENCARIAN DATA BOOKING                                                                         ");
+    console.log("==============================================================================================================================================================================");
+    console.log(`[!] Tidak ditemukan booking yang cocok dengan kata kunci "${keyword}" dan kriteria filter yang dipilih.`);
+    console.log("    Silakan coba dengan kata kunci atau rentang filter yang berbeda.\n");
+  } else {
+    console.log(`\n[✓] Ditemukan ${hasilAkhir.length} data booking yang cocok:`);
+    tampilSemuaBooking(hasilAkhir, "HASIL PENCARIAN DATA BOOKING");
+  }
 }
 
 // blok 10: menu utama
