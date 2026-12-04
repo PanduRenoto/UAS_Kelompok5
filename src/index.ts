@@ -1042,6 +1042,19 @@ async function hapusBooking(rl: readline.Interface): Promise<void> {
 
 // blok 9: fitur search
 
+// menyaring data booking berdasarkan kecocokan kata kunci pada nama pemesan, lapangan, atau tanggal (case-insensitive)
+function cariBookingByKeyword(data: Booking[], keyword: string): Booking[] {
+  const keywordKecil: string = keyword.trim().toLowerCase();
+  // perulangan array filter: periksa kecocokan pada 3 properti teks
+  return data.filter((booking) => {
+    return (
+      booking.namaPemesan.toLowerCase().includes(keywordKecil) ||
+      booking.lapangan.toLowerCase().includes(keywordKecil) ||
+      booking.tanggal.toLowerCase().includes(keywordKecil)
+    );
+  });
+}
+
 // cari data booking
 async function cariBooking(_rl: readline.Interface): Promise<void> {
   tampilkanFiturBelumTersedia("Cari Booking", 6);
