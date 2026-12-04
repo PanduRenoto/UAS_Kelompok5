@@ -1055,6 +1055,29 @@ function cariBookingByKeyword(data: Booking[], keyword: string): Booking[] {
   });
 }
 
+// menyaring data hasil pencarian dengan filter tambahan: status pembayaran atau rentang total bayar
+function filterBookingTambahan(
+  data: Booking[],
+  opsiFilter: number,
+  filterLunas: boolean,
+  batasMin: number,
+  batasMaks: number
+): Booking[] {
+  // gunakan array.filter untuk menyaring berdasarkan kriteria filter yang dipilih
+  return data.filter((booking) => {
+    // filter 1: berdasarkan status pembayaran (lunas / belum lunas)
+    if (opsiFilter === 1) {
+      return booking.lunas === filterLunas;
+    }
+    // filter 2: berdasarkan rentang total bayar (minimal sampai maksimal)
+    if (opsiFilter === 2) {
+      return booking.totalBayar >= batasMin && booking.totalBayar <= batasMaks;
+    }
+    // filter 3: tanpa filter tambahan (lolos semua)
+    return true;
+  });
+}
+
 // cari data booking
 async function cariBooking(_rl: readline.Interface): Promise<void> {
   tampilkanFiturBelumTersedia("Cari Booking", 6);
